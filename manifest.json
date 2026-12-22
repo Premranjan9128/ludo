@@ -1,0 +1,19 @@
+{
+  "name": "Crown Dice — Ludo & Snake & Ladder",
+  "short_name": "Crown Dice",
+  "description": "Royal classic Ludo and Snake & Ladder board game suite.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d184a",
+  "theme_color": "#1b3182",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
