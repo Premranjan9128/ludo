@@ -1,5 +1,6 @@
-// Ludo King — Royal Edition (Ludo & Snake & Ladder)
-// Features: Dice inside active player panel, 1st/2nd/3rd continuation, mobile-responsive, stealth balancer
+// Crown Dice — Royal Board Suite (Ludo Classic & Snake & Ladder)
+// Features: Step-by-step hop animation, 15s turn timer, quick chat emojis,
+// persistent leaderboard & match history, 1st/2nd/3rd continuation, subtle balancer
 
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const COLOR_LABELS = ['Red', 'Green', 'Yellow', 'Blue'];
@@ -9,6 +10,9 @@ const COLOR_HEX = {
   yellow: '#fbc02d',
   blue: '#1e88e5'
 };
+
+const STORAGE_KEY = 'crown_dice_stats_v1';
+const TURN_SECONDS = 15;
 
 // --- Ludo Board Paths ---
 const MAIN_PATH = [
@@ -52,7 +56,7 @@ const SNL_SNAKES = {
 };
 
 // --- State ---
-let gameMode = 'ludo'; // 'ludo' | 'snl'
+let gameMode = 'ludo';
 let playerCount = 4;
 let players = [];
 let currentTurn = 0;
@@ -62,6 +66,11 @@ let consecutiveSixes = 0;
 let winners = [];
 let soundEnabled = true;
 let audioCtx = null;
+
+// Turn timer state
+let turnTimerId = null;
+let timeLeft = TURN_SECONDS;
+let currentMovable = [];
 
 // --- Sound Engine ---
 function playSound(type) {
@@ -105,6 +114,14 @@ function playSound(type) {
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
       osc.start(now);
       osc.stop(now + 0.48);
+    } else if (type === 'chat') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+      osc.start(now);
+      osc.stop(now + 0.12);
     }
   } catch (e) {}
 }
@@ -141,6 +158,154 @@ function showRankToast(msg) {
 function setStatus(msg) {
   document.getElementById('status-bar').textContent = msg;
 }
+
+// --- Quick Chat / Emoji Reactions ---
+function showReaction(msg, senderName) {
+  const layer = document.getElementById('reaction-layer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'floating-reaction';
+  el.textContent = senderName ? `${senderName}: ${msg}` : msg;
+  layer.appendChild(el);
+  playSound('chat');
+  setTimeout(() => el.remove(), 1850);
+}
+
+document.querySelectorAll('.emoji-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const sender = players[currentTurn]?.active ? players[currentTurn].name : '';
+    showReaction(btn.dataset.msg, sender);
+  });
+});
+
+// --- Turn Timer ---
+function stopTurnTimer() {
+  if (turnTimerId) {
+    clearInterval(turnTimerId);
+    turnTimerId = null;
+  }
+}
+
+function updateTimerUI() {
+  const el = document.getElementById('turn-timer');
+  if (!el) return;
+  el.textContent = `${timeLeft}s`;
+  el.classList.toggle('urgent', timeLeft <= 5 && phase !== 'lobby' && phase !== 'gameover');
+}
+
+function startTurnTimer(player) {
+  stopTurnTimer();
+  timeLeft = TURN_SECONDS;
+  updateTimerUI();
+
+  turnTimerId = setInterval(() => {
+    if (phase === 'lobby' || phase === 'gameover' || phase === 'animating') return;
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) {
+      stopTurnTimer();
+      if (phase === 'rolling' && currentTurn === player.id) {
+        setStatus(`⏱️ ${player.name} timed out — Auto rolling!`);
+        rollDice();
+      } else if (phase === 'moving' && currentTurn === player.id && currentMovable.length > 0) {
+        const chosen = chooseBestBotToken(player, currentMovable, diceValue);
+        setStatus(`⏱️ ${player.name} timed out — Auto moving!`);
+        executeLudoMove(player, chosen, diceValue);
+      }
+    }
+  }, 1000);
+}
+
+// --- Persistent Leaderboard & Match History ---
+function loadStats() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { wins: {}, history: [] };
+}
+
+function saveStats(stats) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+  } catch (e) {}
+}
+
+function recordMatchResult() {
+  if (winners.length === 0) return;
+  const stats = loadStats();
+  const champ = winners[0];
+  stats.wins[champ.name] = (stats.wins[champ.name] || 0) + 1;
+  stats.history.unshift({
+    mode: gameMode === 'ludo' ? 'Ludo Classic' : 'Snake & Ladder',
+    date: new Date().toLocaleString(),
+    standings: winners.map(p => p.name)
+  });
+  stats.history = stats.history.slice(0, 20);
+  saveStats(stats);
+}
+
+function renderHistoryModal() {
+  const stats = loadStats();
+  const lbPanel = document.getElementById('leaderboard-panel');
+  const histPanel = document.getElementById('history-panel');
+
+  const sorted = Object.entries(stats.wins).sort((a, b) => b[1] - a[1]);
+  if (sorted.length === 0) {
+    lbPanel.innerHTML = '<div class="empty-state">No wins recorded yet. Play a match!</div>';
+  } else {
+    lbPanel.innerHTML = sorted
+      .map(([name, count], idx) => `
+        <div class="rank-item">
+          <span>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '#' + (idx + 1)} ${name}</span>
+          <span>${count} win${count === 1 ? '' : 's'}</span>
+        </div>
+      `)
+      .join('');
+  }
+
+  if (stats.history.length === 0) {
+    histPanel.innerHTML = '<div class="empty-state">No match history yet.</div>';
+  } else {
+    histPanel.innerHTML = stats.history
+      .map(item => `
+        <div class="rank-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <div style="width:100%;display:flex;justify-content:space-between;font-size:12px;color:#ffd54f;">
+            <span>${item.mode}</span>
+            <span>${item.date}</span>
+          </div>
+          <div style="font-size:12.5px;color:#e2e8f0;">
+            ${item.standings.map((n, i) => `#${i + 1} ${n}`).join(' • ')}
+          </div>
+        </div>
+      `)
+      .join('');
+  }
+}
+
+function openHistoryModal() {
+  renderHistoryModal();
+  document.getElementById('history-overlay').classList.remove('hidden');
+}
+
+document.getElementById('history-btn').addEventListener('click', openHistoryModal);
+document.getElementById('lobby-history-btn').addEventListener('click', openHistoryModal);
+document.getElementById('close-history-btn').addEventListener('click', () => {
+  document.getElementById('history-overlay').classList.add('hidden');
+});
+document.getElementById('clear-history-btn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  renderHistoryModal();
+});
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const isLb = btn.dataset.tab === 'leaderboard';
+    document.getElementById('leaderboard-panel').classList.toggle('hidden', !isLb);
+    document.getElementById('history-panel').classList.toggle('hidden', isLb);
+  });
+});
 
 // --- Lobby ---
 const lobbyOverlay = document.getElementById('lobby-overlay');
@@ -186,11 +351,13 @@ function renderLobbyInputs() {
 
 document.getElementById('start-game-btn').addEventListener('click', startGame);
 document.getElementById('new-game-btn').addEventListener('click', () => {
+  stopTurnTimer();
   lobbyOverlay.classList.remove('hidden');
   document.getElementById('winner-overlay').classList.add('hidden');
   phase = 'lobby';
 });
 document.getElementById('play-again-btn').addEventListener('click', () => {
+  stopTurnTimer();
   document.getElementById('winner-overlay').classList.add('hidden');
   lobbyOverlay.classList.remove('hidden');
   phase = 'lobby';
@@ -201,6 +368,7 @@ document.getElementById('sound-toggle').addEventListener('click', (e) => {
 });
 
 function startGame() {
+  stopTurnTimer();
   players = [];
   for (let i = 0; i < 4; i++) {
     const nameInput = document.getElementById(`input-name-${i}`);
@@ -229,7 +397,7 @@ function startGame() {
   const snlWrap = document.getElementById('snl-board-wrap');
 
   if (gameMode === 'ludo') {
-    brand.innerHTML = '👑 LUDO <span>KING</span>';
+    brand.innerHTML = '👑 CROWN <span>DICE</span>';
     ludoBoard.classList.remove('hidden');
     snlWrap.classList.add('hidden');
     buildLudoBoard();
@@ -634,8 +802,10 @@ function beginTurn() {
     return;
   }
   phase = 'rolling';
+  currentMovable = [];
   updatePanels();
   setStatus(`${p.name}'s turn (${COLOR_LABELS[p.id]}) — Tap dice to roll!`);
+  startTurnTimer(p);
 
   if (p.isBot) {
     setTimeout(() => {
@@ -646,6 +816,7 @@ function beginTurn() {
 
 function rollDice() {
   if (phase !== 'rolling') return;
+  stopTurnTimer();
   phase = 'animating';
   const p = players[currentTurn];
   const diceEl = document.getElementById('active-dice');
@@ -682,20 +853,22 @@ function rollDice() {
     }
 
     phase = 'moving';
+    currentMovable = movable;
     renderTokens(movable);
 
     if (p.isBot) {
       const chosen = chooseBestBotToken(p, movable, diceValue);
-      setTimeout(() => executeLudoMove(p, chosen, diceValue), 480);
+      setTimeout(() => executeLudoMove(p, chosen, diceValue), 420);
     } else if (movable.length === 1) {
-      setTimeout(() => executeLudoMove(p, movable[0], diceValue), 320);
+      setTimeout(() => executeLudoMove(p, movable[0], diceValue), 280);
     } else {
       setStatus(`${p.name} rolled ${diceValue} — Tap a glowing token!`);
+      startTurnTimer(p);
     }
-  }, 430);
+  }, 420);
 }
 
-// --- Ludo Logic ---
+// --- Ludo Logic with Step-by-Step Hop Animation ---
 function getLudoMovable(player, roll) {
   const list = [];
   player.tokens.forEach((prog, idx) => {
@@ -733,99 +906,127 @@ function chooseBestBotToken(player, movable, roll) {
 
 function executeLudoMove(player, tokenIdx, roll) {
   if (phase !== 'moving') return;
+  stopTurnTimer();
   phase = 'animating';
+  currentMovable = [];
 
   const startProg = player.tokens[tokenIdx];
-  const targetProg = startProg === -1 ? 0 : startProg + roll;
-  let captured = false;
-  let finishedToken = false;
+  const steps = startProg === -1 ? [0] : Array.from({ length: roll }, (_, i) => startProg + i + 1);
 
-  player.tokens[tokenIdx] = targetProg;
-  playSound('move');
-
-  if (targetProg >= 0 && targetProg <= 50) {
-    const gIdx = getGlobalIndex(player.color, targetProg);
-    if (!SAFE_INDICES.has(gIdx)) {
-      players.forEach(op => {
-        if (!op.active || op.id === player.id) return;
-        op.tokens.forEach((opProg, opIdx) => {
-          if (opProg >= 0 && opProg <= 50 && getGlobalIndex(op.color, opProg) === gIdx) {
-            op.tokens[opIdx] = -1;
-            captured = true;
-          }
-        });
-      });
+  let stepIdx = 0;
+  function hopNext() {
+    if (stepIdx < steps.length) {
+      player.tokens[tokenIdx] = steps[stepIdx];
+      playSound('move');
+      renderTokens([], { playerId: player.id, tokenIdx });
+      stepIdx++;
+      setTimeout(hopNext, 130);
+      return;
     }
+
+    const targetProg = player.tokens[tokenIdx];
+    let captured = false;
+    let finishedToken = false;
+
+    if (targetProg >= 0 && targetProg <= 50) {
+      const gIdx = getGlobalIndex(player.color, targetProg);
+      if (!SAFE_INDICES.has(gIdx)) {
+        players.forEach(op => {
+          if (!op.active || op.id === player.id) return;
+          op.tokens.forEach((opProg, opIdx) => {
+            if (opProg >= 0 && opProg <= 50 && getGlobalIndex(op.color, opProg) === gIdx) {
+              op.tokens[opIdx] = -1;
+              captured = true;
+            }
+          });
+        });
+      }
+    }
+
+    if (captured) {
+      playSound('capture');
+      setStatus(`💥 ${player.name} captured a token! Extra turn!`);
+    }
+    if (targetProg === 56) {
+      finishedToken = true;
+      playSound('win');
+      setStatus(`🏠 ${player.name} got a token HOME! Extra turn!`);
+    }
+
+    renderTokens();
+    updatePanels();
+
+    if (player.tokens.every(t => t === 56) && !player.finished) {
+      markPlayerFinished(player);
+      if (checkGameOver()) return;
+    }
+
+    const getsExtraTurn = roll === 6 || captured || finishedToken;
+    setTimeout(() => {
+      if (getsExtraTurn && !player.finished) beginTurn();
+      else { consecutiveSixes = 0; nextTurn(); }
+    }, 360);
   }
 
-  if (captured) {
-    playSound('capture');
-    setStatus(`💥 ${player.name} captured a token! Extra turn!`);
-  }
-  if (targetProg === 56) {
-    finishedToken = true;
-    playSound('win');
-    setStatus(`🏠 ${player.name} got a token HOME! Extra turn!`);
-  }
-
-  renderTokens();
-  updatePanels();
-
-  if (player.tokens.every(t => t === 56) && !player.finished) {
-    markPlayerFinished(player);
-    if (checkGameOver()) return;
-  }
-
-  const getsExtraTurn = roll === 6 || captured || finishedToken;
-  setTimeout(() => {
-    if (getsExtraTurn && !player.finished) beginTurn();
-    else { consecutiveSixes = 0; nextTurn(); }
-  }, 420);
+  hopNext();
 }
 
-// --- Snake & Ladder Logic ---
+// --- Snake & Ladder Logic with Step-by-Step Hop Animation ---
 function handleSnlMove(player, roll) {
-  let target = player.snlPos + roll;
+  const start = player.snlPos;
+  const target = start + roll;
   if (target > 100) {
     setStatus(`${player.name} rolled ${roll} — Needs exact for 100!`);
     setTimeout(() => {
       if (roll === 6 && consecutiveSixes < 3) beginTurn();
       else { consecutiveSixes = 0; nextTurn(); }
-    }, 750);
+    }, 700);
     return;
   }
 
-  player.snlPos = target;
-  playSound('move');
-  renderTokens();
+  const steps = Array.from({ length: roll }, (_, i) => start + i + 1);
+  let stepIdx = 0;
 
-  setTimeout(() => {
-    if (SNL_LADDERS[player.snlPos]) {
-      const dest = SNL_LADDERS[player.snlPos];
-      player.snlPos = dest;
-      playSound('ladder');
-      setStatus(`🪜 ${player.name} climbed a ladder to ${dest}!`);
-      renderTokens();
-    } else if (SNL_SNAKES[player.snlPos]) {
-      const dest = SNL_SNAKES[player.snlPos];
-      player.snlPos = dest;
-      playSound('snake');
-      setStatus(`🐍 ${player.name} bitten by a snake! Back to ${dest}.`);
-      renderTokens();
-    }
-
-    updatePanels();
-
-    if (player.snlPos === 100 && !player.finished) {
-      markPlayerFinished(player);
-      if (checkGameOver()) return;
+  function hopNext() {
+    if (stepIdx < steps.length) {
+      player.snlPos = steps[stepIdx];
+      playSound('move');
+      renderTokens([], { playerId: player.id, tokenIdx: 0 });
+      stepIdx++;
+      setTimeout(hopNext, 130);
+      return;
     }
 
     setTimeout(() => {
-      if (roll === 6 && !player.finished && consecutiveSixes < 3) beginTurn();
-      else { consecutiveSixes = 0; nextTurn(); }
-    }, 450);
-  }, 350);
+      if (SNL_LADDERS[player.snlPos]) {
+        const dest = SNL_LADDERS[player.snlPos];
+        player.snlPos = dest;
+        playSound('ladder');
+        setStatus(`🪜 ${player.name} climbed a ladder to ${dest}!`);
+        renderTokens([], { playerId: player.id, tokenIdx: 0 });
+      } else if (SNL_SNAKES[player.snlPos]) {
+        const dest = SNL_SNAKES[player.snlPos];
+        player.snlPos = dest;
+        playSound('snake');
+        setStatus(`🐍 ${player.name} bitten by a snake! Back to ${dest}.`);
+        renderTokens([], { playerId: player.id, tokenIdx: 0 });
+      }
+
+      updatePanels();
+
+      if (player.snlPos === 100 && !player.finished) {
+        markPlayerFinished(player);
+        if (checkGameOver()) return;
+      }
+
+      setTimeout(() => {
+        if (roll === 6 && !player.finished && consecutiveSixes < 3) beginTurn();
+        else { consecutiveSixes = 0; nextTurn(); }
+      }, 380);
+    }, 180);
+  }
+
+  hopNext();
 }
 
 // --- 1st, 2nd, 3rd Place Continuation ---
@@ -848,6 +1049,7 @@ function checkGameOver() {
       winners.push(rem);
       rem.rank = winners.length;
     });
+    recordMatchResult();
     showWinnerScreen();
     return true;
   }
@@ -855,7 +1057,7 @@ function checkGameOver() {
 }
 
 // --- Render Tokens ---
-function renderTokens(movableIndices = []) {
+function renderTokens(movableIndices = [], hoppingToken = null) {
   document.querySelectorAll('.tokens-container').forEach(tc => { tc.innerHTML = ''; });
   const cellBuckets = {};
 
@@ -886,6 +1088,9 @@ function renderTokens(movableIndices = []) {
     items.forEach(({ player, tIdx }) => {
       const el = document.createElement('div');
       el.className = `token ${player.color}` + (isCrowded ? ' small' : '');
+      if (hoppingToken && hoppingToken.playerId === player.id && hoppingToken.tokenIdx === tIdx) {
+        el.classList.add('hopping');
+      }
       const isMovable = gameMode === 'ludo' && phase === 'moving' && player.id === currentTurn && movableIndices.includes(tIdx) && !player.isBot;
       if (isMovable) {
         el.classList.add('movable');
@@ -908,6 +1113,7 @@ function nextTurn() {
 
 // --- Winner Podium & Confetti ---
 function showWinnerScreen() {
+  stopTurnTimer();
   phase = 'gameover';
   updatePanels();
 

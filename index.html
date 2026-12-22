@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ludo King — Royal Edition</title>
+  <title>Crown Dice — Ludo &amp; Snake &amp; Ladder</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,13 +11,13 @@
   <div id="lobby-overlay" class="overlay">
     <div class="lobby-card">
       <div class="crown-logo">👑</div>
-      <h1>LUDO <span>KING</span></h1>
-      <p class="subtitle">Royal Classic • Ludo &amp; Snake &amp; Ladder</p>
+      <h1>CROWN <span>DICE</span></h1>
+      <p class="subtitle">Royal Board Suite • Ludo &amp; Snake &amp; Ladder</p>
 
       <div class="mode-selector">
         <button class="mode-btn active" data-mode="ludo">
           <span class="mode-icon">🎲</span>
-          <span>Ludo King</span>
+          <span>Ludo Classic</span>
         </button>
         <button class="mode-btn" data-mode="snl">
           <span class="mode-icon">🐍</span>
@@ -36,25 +36,33 @@
 
       <div id="players-config" class="players-config"></div>
 
-      <button id="start-game-btn" class="primary-btn">▶ PLAY NOW</button>
+      <div class="lobby-actions">
+        <button id="start-game-btn" class="primary-btn">▶ PLAY NOW</button>
+        <button id="lobby-history-btn" class="secondary-btn">🏆 Leaderboard &amp; History</button>
+      </div>
     </div>
   </div>
 
   <!-- Live Ranking Toast -->
   <div id="rank-toast" class="rank-toast hidden"></div>
 
+  <!-- Floating Reaction Container -->
+  <div id="reaction-layer" class="reaction-layer"></div>
+
   <!-- Main Game Wrapper -->
   <div class="game-wrapper">
     <header class="game-header">
-      <div class="brand" id="header-brand">👑 LUDO <span>KING</span></div>
+      <div class="brand" id="header-brand">👑 CROWN <span>DICE</span></div>
       <div class="header-actions">
+        <div id="turn-timer" class="turn-timer">15s</div>
+        <button id="history-btn" class="icon-btn" title="Leaderboard &amp; History">🏆</button>
         <button id="sound-toggle" class="icon-btn" title="Sound">🔊</button>
         <button id="new-game-btn" class="icon-btn" title="Menu">☰</button>
       </div>
     </header>
 
     <main class="board-area">
-      <!-- Top Player Panels (Dice lives right inside the active panel) -->
+      <!-- Top Player Panels (Dice lives right inside active panel) -->
       <div class="player-row">
         <div class="player-panel" id="panel-0" data-color="red">
           <div class="player-avatar red-bg">R</div>
@@ -112,7 +120,18 @@
 
     <!-- Status Bar -->
     <div id="status-bar" class="status-bar">
-      Welcome to Ludo King!
+      Welcome to Crown Dice!
+    </div>
+
+    <!-- Quick Chat / Emojis -->
+    <div class="quick-chat-bar">
+      <button class="emoji-btn" data-msg="😄">😄</button>
+      <button class="emoji-btn" data-msg="🔥">🔥</button>
+      <button class="emoji-btn" data-msg="😂">😂</button>
+      <button class="emoji-btn" data-msg="😱">😱</button>
+      <button class="emoji-btn" data-msg="👏">👏</button>
+      <button class="emoji-btn" data-msg="Lucky!">Lucky!</button>
+      <button class="emoji-btn" data-msg="GG!">GG!</button>
     </div>
   </div>
 
@@ -126,6 +145,23 @@
       <button id="play-again-btn" class="primary-btn">🔄 Play Again</button>
     </div>
     <canvas id="confetti-canvas"></canvas>
+  </div>
+
+  <!-- Leaderboard & History Modal -->
+  <div id="history-overlay" class="overlay hidden">
+    <div class="winner-card history-card">
+      <div class="modal-header">
+        <h2>🏆 Leaderboard &amp; History</h2>
+        <button id="close-history-btn" class="icon-btn">✕</button>
+      </div>
+      <div class="history-tabs">
+        <button class="tab-btn active" data-tab="leaderboard">Leaderboard</button>
+        <button class="tab-btn" data-tab="history">Match History</button>
+      </div>
+      <div id="leaderboard-panel" class="history-content"></div>
+      <div id="history-panel" class="history-content hidden"></div>
+      <button id="clear-history-btn" class="secondary-btn">🗑️ Clear Data</button>
+    </div>
   </div>
 
   <script src="game.js"></script>
