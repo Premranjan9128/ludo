@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ludo King — Royal Edition</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Lobby / Setup Overlay -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card">
+      <div class="crown-logo">👑</div>
+      <h1>LUDO <span>KING</span></h1>
+      <p class="subtitle">Royal Classic • Ludo &amp; Snake &amp; Ladder</p>
+
+      <div class="mode-selector">
+        <button class="mode-btn active" data-mode="ludo">
+          <span class="mode-icon">🎲</span>
+          <span>Ludo King</span>
+        </button>
+        <button class="mode-btn" data-mode="snl">
+          <span class="mode-icon">🐍</span>
+          <span>Snake &amp; Ladder</span>
+        </button>
+      </div>
+
+      <div class="player-count-selector">
+        <label>Players</label>
+        <div class="count-buttons">
+          <button class="count-btn" data-count="2">2P</button>
+          <button class="count-btn" data-count="3">3P</button>
+          <button class="count-btn active" data-count="4">4P</button>
+        </div>
+      </div>
+
+      <div id="players-config" class="players-config"></div>
+
+      <button id="start-game-btn" class="primary-btn">▶ PLAY NOW</button>
+    </div>
+  </div>
+
+  <!-- Live Ranking Toast -->
+  <div id="rank-toast" class="rank-toast hidden"></div>
+
+  <!-- Main Game Wrapper -->
+  <div class="game-wrapper">
+    <header class="game-header">
+      <div class="brand" id="header-brand">👑 LUDO <span>KING</span></div>
+      <div class="header-actions">
+        <button id="sound-toggle" class="icon-btn" title="Sound">🔊</button>
+        <button id="new-game-btn" class="icon-btn" title="Menu">☰</button>
+      </div>
+    </header>
+
+    <main class="board-area">
+      <!-- Top Player Panels (Dice lives right inside the active panel) -->
+      <div class="player-row">
+        <div class="player-panel" id="panel-0" data-color="red">
+          <div class="player-avatar red-bg">R</div>
+          <div class="player-info">
+            <div class="player-name" id="name-0">Red</div>
+            <div class="player-meta" id="meta-0">Human</div>
+          </div>
+          <div class="rank-badge hidden" id="rank-badge-0"></div>
+          <div class="dice-slot" id="dice-slot-0"></div>
+        </div>
+
+        <div class="player-panel" id="panel-1" data-color="green">
+          <div class="dice-slot" id="dice-slot-1"></div>
+          <div class="rank-badge hidden" id="rank-badge-1"></div>
+          <div class="player-info right">
+            <div class="player-name" id="name-1">Green</div>
+            <div class="player-meta" id="meta-1">Bot</div>
+          </div>
+          <div class="player-avatar green-bg">G</div>
+        </div>
+      </div>
+
+      <!-- Board Frame -->
+      <div class="board-frame">
+        <div id="ludo-board" class="ludo-board"></div>
+        <div id="snl-board-wrap" class="snl-board-wrap hidden">
+          <div id="snl-board" class="snl-board"></div>
+          <svg id="snl-overlay-svg" class="snl-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <!-- Bottom Player Panels -->
+      <div class="player-row">
+        <div class="player-panel" id="panel-3" data-color="blue">
+          <div class="player-avatar blue-bg">B</div>
+          <div class="player-info">
+            <div class="player-name" id="name-3">Blue</div>
+            <div class="player-meta" id="meta-3">Bot</div>
+          </div>
+          <div class="rank-badge hidden" id="rank-badge-3"></div>
+          <div class="dice-slot" id="dice-slot-3"></div>
+        </div>
+
+        <div class="player-panel" id="panel-2" data-color="yellow">
+          <div class="dice-slot" id="dice-slot-2"></div>
+          <div class="rank-badge hidden" id="rank-badge-2"></div>
+          <div class="player-info right">
+            <div class="player-name" id="name-2">Yellow</div>
+            <div class="player-meta" id="meta-2">Bot</div>
+          </div>
+          <div class="player-avatar yellow-bg">Y</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Status Bar -->
+    <div id="status-bar" class="status-bar">
+      Welcome to Ludo King!
+    </div>
+  </div>
+
+  <!-- Winner Podium Overlay -->
+  <div id="winner-overlay" class="overlay hidden">
+    <div class="winner-card">
+      <div class="trophy">🏆</div>
+      <h2 id="winner-title">Match Complete!</h2>
+      <p id="winner-subtitle">Final Royal Standings</p>
+      <div id="rankings-list" class="rankings-list"></div>
+      <button id="play-again-btn" class="primary-btn">🔄 Play Again</button>
+    </div>
+    <canvas id="confetti-canvas"></canvas>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
