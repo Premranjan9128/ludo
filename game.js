@@ -1,6 +1,6 @@
 // Crown Dice — Royal Board Suite (Ludo Classic & Snake & Ladder)
 // Features: Step-by-step hop animation, 15s turn timer, quick chat emojis,
-// persistent leaderboard & match history, 1st/2nd/3rd continuation, subtle balancer
+// persistent leaderboard & match history, 1st/2nd/3rd continuation, 100% fair dice
 
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const COLOR_LABELS = ['Red', 'Green', 'Yellow', 'Blue'];
@@ -127,26 +127,6 @@ function playSound(type) {
 }
 
 // --- Helpers ---
-function isAditya(player) {
-  return player && typeof player.name === 'string' && player.name.trim().toLowerCase() === 'aditya';
-}
-
-function getAdityaPlayer() {
-  return players.find(p => p.active && isAditya(p));
-}
-
-function weightedPick(weights) {
-  const entries = Object.entries(weights).map(([v, w]) => [Number(v), Math.max(0, w)]);
-  const total = entries.reduce((s, [, w]) => s + w, 0);
-  if (total <= 0) return Math.floor(Math.random() * 6) + 1;
-  let r = Math.random() * total;
-  for (const [val, w] of entries) {
-    r -= w;
-    if (r <= 0) return val;
-  }
-  return entries[entries.length - 1][0];
-}
-
 function showRankToast(msg) {
   const toast = document.getElementById('rank-toast');
   toast.textContent = msg;
@@ -669,129 +649,9 @@ function updatePanels() {
   }
 }
 
-// --- Subtle Dynamic Dice Balancer (Ludo & Snake & Ladder) ---
-function getLudoScore(p) {
-  return p.tokens.reduce((sum, t) => sum + (t === -1 ? 0 : t + 4), 0);
-}
-
-function computeDiceValue(player) {
-  const aditya = getAdityaPlayer();
-  if (!aditya) return Math.floor(Math.random() * 6) + 1;
-  return gameMode === 'snl' ? computeSnlDice(player, aditya) : computeLudoDice(player, aditya);
-}
-
-function computeLudoDice(player, aditya) {
-  const adityaScore = getLudoScore(aditya);
-  const maxOppScore = Math.max(0, ...players.filter(p => p.active && p.id !== aditya.id).map(getLudoScore));
-  const deficit = maxOppScore - adityaScore;
-  const adityaHome = aditya.tokens.filter(t => t === 56).length;
-
-  if (isAditya(player)) {
-    const inYard = player.tokens.filter(t => t === -1).length;
-    const onBoard = player.tokens.map((prog, idx) => ({ prog, idx })).filter(t => t.prog >= 0 && t.prog < 56);
-    const weights = {
-      1: deficit > 10 ? 0.5 : 1.0,
-      2: deficit > 10 ? 0.7 : 1.2,
-      3: 1.3,
-      4: 1.6,
-      5: deficit > 0 ? 2.2 : 1.5,
-      6: consecutiveSixes >= 2 ? 0.15 : (inYard > 0 ? (deficit > 0 ? 3.2 : 2.3) : (deficit > 0 ? 2.1 : 1.5))
-    };
-
-    const finishRoll = onBoard.map(t => 56 - t.prog).find(n => n >= 1 && n <= 6);
-    if (finishRoll) {
-      const oppClose = players.some(op => op.active && op.id !== player.id && op.tokens.filter(t => t === 56).length >= 3);
-      if (oppClose || Math.random() < (deficit > 0 ? 0.65 : 0.42)) return finishRoll;
-      weights[finishRoll] += 2.2;
-    }
-
-    if (Math.random() < (deficit > 5 ? 0.58 : 0.35)) {
-      for (const t of onBoard) {
-        for (let d = 1; d <= 6; d++) {
-          const target = t.prog + d;
-          if (target <= 50) {
-            const gIdx = getGlobalIndex(player.color, target);
-            if (!SAFE_INDICES.has(gIdx)) {
-              const hit = players.some(op =>
-                op.active && op.id !== player.id &&
-                op.tokens.some(opProg => opProg >= 0 && opProg <= 50 && getGlobalIndex(op.color, opProg) === gIdx)
-              );
-              if (hit) return d;
-            }
-          }
-        }
-      }
-    }
-    return weightedPick(weights);
-  }
-
-  const oppHome = player.tokens.filter(t => t === 56).length;
-  const oppNearWin = oppHome >= 3 || (oppHome >= adityaHome && deficit > 18);
-  const weights = {
-    1: oppNearWin ? 2.2 : 1.3,
-    2: oppNearWin ? 2.0 : 1.3,
-    3: oppNearWin ? 1.8 : 1.3,
-    4: oppNearWin ? 1.0 : 1.2,
-    5: oppNearWin ? 0.6 : 1.0,
-    6: (consecutiveSixes >= 2 || oppNearWin) ? 0.2 : 0.85
-  };
-
-  for (let d = 1; d <= 6; d++) {
-    for (const prog of player.tokens) {
-      if (prog >= 50 && prog + d === 56 && !aditya.finished) {
-        weights[d] = oppHome >= 3 ? 0.0 : weights[d] * 0.15;
-      }
-      if (prog >= 0 && prog <= 50 && prog + d <= 50) {
-        const gIdx = getGlobalIndex(player.color, prog + d);
-        if (!SAFE_INDICES.has(gIdx)) {
-          const killsAditya = aditya.tokens.some(ap => ap >= 0 && ap <= 50 && getGlobalIndex(aditya.color, ap) === gIdx);
-          if (killsAditya) weights[d] = deficit > 0 ? 0.0 : weights[d] * 0.2;
-        }
-      }
-    }
-  }
-  return weightedPick(weights);
-}
-
-function computeSnlDice(player, aditya) {
-  const maxOpp = Math.max(0, ...players.filter(p => p.active && p.id !== aditya.id && !p.finished).map(p => p.snlPos));
-  const deficit = maxOpp - aditya.snlPos;
-
-  if (isAditya(player)) {
-    const pos = player.snlPos;
-    const weights = { 1: 1, 2: 1.1, 3: 1.3, 4: 1.6, 5: 1.8, 6: consecutiveSixes >= 2 ? 0.2 : 1.9 };
-    for (let d = 1; d <= 6; d++) {
-      const next = pos + d;
-      if (next > 100) { weights[d] = 0.4; continue; }
-      if (next === 100) weights[d] += (deficit > -5 ? 8 : 3.5);
-      if (SNL_LADDERS[next]) weights[d] += (deficit > 0 ? 5.0 : 2.8);
-      if (SNL_SNAKES[next]) weights[d] = deficit > 0 ? 0.05 : 0.25;
-    }
-    return weightedPick(weights);
-  }
-
-  const pos = player.snlPos;
-  const nearWin = !aditya.finished && pos >= 88;
-  const weights = {
-    1: nearWin ? 2.0 : 1.2,
-    2: nearWin ? 1.8 : 1.2,
-    3: nearWin ? 1.6 : 1.2,
-    4: nearWin ? 0.9 : 1.1,
-    5: nearWin ? 0.7 : 1.0,
-    6: (consecutiveSixes >= 2 || nearWin) ? 0.25 : 0.9
-  };
-
-  for (let d = 1; d <= 6; d++) {
-    const next = pos + d;
-    if (next === 100 && !aditya.finished) {
-      weights[d] = 0.0;
-    } else if (SNL_LADDERS[next] && !aditya.finished && SNL_LADDERS[next] > aditya.snlPos) {
-      weights[d] *= 0.25;
-    } else if (SNL_SNAKES[next] && !aditya.finished && pos > aditya.snlPos + 12) {
-      weights[d] *= 2.0;
-    }
-  }
-  return weightedPick(weights);
+// --- Fair Random Dice (Equal Competition for Every Player) ---
+function computeDiceValue() {
+  return Math.floor(Math.random() * 6) + 1;
 }
 
 // --- Turn Flow ---
@@ -824,7 +684,7 @@ function rollDice() {
   playSound('roll');
 
   setTimeout(() => {
-    diceValue = computeDiceValue(p);
+    diceValue = computeDiceValue();
     if (diceValue === 6) consecutiveSixes++;
     else consecutiveSixes = 0;
 
@@ -835,7 +695,7 @@ function rollDice() {
       return;
     }
 
-    if (consecutiveSixes === 3 && !isAditya(p)) {
+    if (consecutiveSixes === 3) {
       setStatus(`${p.name} rolled three 6s! Turn skipped.`);
       consecutiveSixes = 0;
       setTimeout(nextTurn, 850);
