@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" id="metaThemeColor" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SHADOW" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>SHADOW — Personal Life OS &amp; AI Assistant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== LOGIN / CREATE ACCOUNT SCREEN ==================== -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-top-actions">
+        <button type="button" class="ghost-btn" id="authThemeBtn" title="Switch Dark / Light theme">🌙 Dark</button>
+      </div>
+      <div class="auth-brand">
+        <div class="auth-logo">
+          <img src="icons/shadow-logo.png" alt="SHADOW Wolf Logo" class="logo-img" />
+        </div>
+        <h1>SHADOW</h1>
+        <p>Personal Life OS &amp; AI Assistant</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="authTabLogin">Login</button>
+        <button type="button" class="auth-tab" id="authTabSignup">Create Account</button>
+      </div>
+
+      <div class="auth-error hidden" id="authError"></div>
+
+      <!-- Login Form -->
+      <form class="auth-form" id="loginForm">
+        <label class="auth-label">Email or Username</label>
+        <input type="text" id="loginEmail" placeholder="you@example.com" autocomplete="username" required />
+        <label class="auth-label">Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required />
+        <button type="submit" class="primary-btn auth-submit">Login to SHADOW</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form class="auth-form hidden" id="signupForm">
+        <label class="auth-label">Your Name</label>
+        <input type="text" id="signupName" placeholder="e.g., Rahul" autocomplete="name" required />
+        <label class="auth-label">Email or Username</label>
+        <input type="text" id="signupEmail" placeholder="you@example.com" autocomplete="username" required />
+        <label class="auth-label">Password (min 4 characters)</label>
+        <input type="password" id="signupPassword" placeholder="Create a password" minlength="4" autocomplete="new-password" required />
+        <button type="submit" class="primary-btn auth-submit">Create My Account</button>
+      </form>
+
+      <div class="auth-note">
+        🔒 Starts <strong>100% empty</strong> with zero sample data. Your account keeps your tasks, chapters, gym plan, expenses &amp; AI chats saved privately on this device.
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <!-- Mobile Top Bar -->
+    <header class="mobile-topbar">
+      <button class="icon-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
+      <div class="brand-inline">
+        <img src="icons/shadow-logo.png" alt="SHADOW" class="logo-img logo-img-sm" />
+        <span class="brand-text">SHADOW</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="icon-btn" id="mobileThemeBtn" aria-label="Toggle Dark or Light theme" title="Toggle Theme">🌙</button>
+        <button class="icon-btn" id="mobileAiBtn" aria-label="Open SHADOW AI">◈</button>
+      </div>
+    </header>
+
+    <!-- Backdrop for mobile drawer -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><img src="icons/shadow-logo.png" alt="SHADOW Logo" class="logo-img" /></div>
+        <div>
+          <div class="brand-name">SHADOW</div>
+          <div class="brand-sub">Personal Life OS</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-view="ai">
+          <span class="nav-icon">◈</span>
+          <span>SHADOW AI</span>
+          <span class="nav-pill">AI</span>
+        </button>
+
+        <button class="nav-item" data-view="focus">
+          <span class="nav-icon">🛡</span>
+          <span>Focus &amp; Schedule</span>
+          <span class="nav-badge" id="badgeFocus">OFF</span>
+        </button>
+
+        <div class="nav-section-label">LIFE OS MODULES</div>
+
+        <button class="nav-item" data-view="todo">
+          <span class="nav-icon">☑</span>
+          <span>To-Do List</span>
+          <span class="nav-badge" id="badgeTodo">0</span>
+        </button>
+        <button class="nav-item" data-view="study">
+          <span class="nav-icon">▤</span>
+          <span>Study Planner</span>
+          <span class="nav-badge" id="badgeStudy">0</span>
+        </button>
+        <button class="nav-item" data-view="fitness">
+          <span class="nav-icon">⚡</span>
+          <span>Gym &amp; Fitness</span>
+        </button>
+        <button class="nav-item" data-view="expenses">
+          <span class="nav-icon">₹</span>
+          <span>Expense Tracker</span>
+        </button>
+        <button class="nav-item" data-view="notes">
+          <span class="nav-icon">✎</span>
+          <span>Notes</span>
+        </button>
+        <button class="nav-item" data-view="habits">
+          <span class="nav-icon">↻</span>
+          <span>Habit Tracker</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <span class="nav-icon">◫</span>
+          <span>Calendar</span>
+        </button>
+        <button class="nav-item" data-view="progress">
+          <span class="nav-icon">◔</span>
+          <span>My Progress</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card" id="userCard">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div class="user-meta">
+            <div class="user-name" id="userDisplayName">User</div>
+            <div class="user-email" id="userEmailLabel"></div>
+          </div>
+          <button type="button" class="del-btn" id="logoutBtn" title="Logout">↪</button>
+        </div>
+        <button class="sidebar-util-btn hidden" id="installAppBtn">
+          <span>📲</span> Install SHADOW App
+        </button>
+        <button class="sidebar-util-btn" id="cloudSyncBtn" title="Sync data between Phone & PC">
+          <span>☁</span> <span id="cloudSyncLabel">Local Mode</span>
+        </button>
+        <button class="sidebar-util-btn" id="themeToggleBtn" title="Switch Dark or Light theme">
+          <span id="themeToggleIcon">🌙</span> <span id="themeToggleLabel">Dark Mode</span>
+        </button>
+        <button class="sidebar-util-btn" id="openPermissionsBtn">
+          <span>🔒</span> AI Permissions
+        </button>
+        <button class="sidebar-util-btn" id="exportDataBtn">
+          <span>💾</span> Backup Data (JSON)
+        </button>
+        <button class="sidebar-util-btn" id="importDataBtn">
+          <span>📂</span> Restore Backup
+        </button>
+        <input type="file" id="importFileInput" accept="application/json" class="hidden" />
+        <div class="status-chip">
+          <span class="status-dot" id="serviceDot"></span>
+          <span id="serviceLabel">Demo Mode • Ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <!-- ==================== SHADOW AI VIEW ==================== -->
+      <section class="view active" id="view-ai">
+        <div class="ai-layout">
+          <!-- Conversation History Panel -->
+          <aside class="ai-history-panel" id="aiHistoryPanel">
+            <div class="history-header">
+              <div class="history-title">Conversations</div>
+              <button class="primary-sm-btn" id="newChatBtn">+ New</button>
+            </div>
+            <div class="history-list" id="historyList"></div>
+            <div class="history-footer">
+              <button class="danger-ghost-btn" id="deleteAllHistoryBtn">Delete All History</button>
+            </div>
+          </aside>
+
+          <!-- Chat Workspace -->
+          <div class="ai-chat-panel">
+            <header class="ai-topbar">
+              <div class="ai-identity">
+                <div class="ai-avatar-lg"><img src="icons/shadow-logo.png" alt="SHADOW AI" class="logo-img" /></div>
+                <div>
+                  <div class="ai-title-row">
+                    <h1>SHADOW AI</h1>
+                    <span class="lang-badge">EN • Hinglish</span>
+                  </div>
+                  <p class="ai-subtitle" id="aiStatusText">Your personal Life OS coach • Privacy-first</p>
+                </div>
+              </div>
+              <div class="ai-topbar-actions">
+                <button class="ghost-btn hide-desktop" id="toggleHistoryBtn" title="Conversations">☰ Chats</button>
+                <button class="primary-btn voice-talk-cta" id="openVoiceAssistantBtn" title="Hands-free Voice Conversation with SHADOW AI">🎙 Voice Talk</button>
+                <button class="ghost-btn" id="dailyReportBtn" title="Generate Daily Report">📊 Daily Report</button>
+                <button class="ghost-btn" id="permissionsQuickBtn" title="Data Permissions">🔒 Access</button>
+                <button class="ghost-btn" id="toggleOfflineBtn" title="Simulate AI Service Unavailable">⚡ Offline Test</button>
+                <button class="ghost-btn danger-text" id="clearChatBtn" title="Clear current chat">Clear</button>
+              </div>
+            </header>
+
+            <!-- Live Today at a Glance HUD -->
+            <div class="ai-glance-bar" id="aiGlanceBar"></div>
+
+            <!-- Service Unavailable Banner -->
+            <div class="offline-banner hidden" id="offlineBanner">
+              <span>⚠</span>
+              <div>
+                <strong>SHADOW AI is temporarily unavailable.</strong>
+                Your Life OS data is completely safe and accessible in the other tabs. Try again shortly or turn off Offline Test.
+              </div>
+            </div>
+
+            <!-- Messages Stream -->
+            <div class="chat-messages" id="chatMessages"></div>
+
+            <!-- Typing Indicator -->
+            <div class="typing-row hidden" id="typingIndicator">
+              <div class="msg-avatar ai"><img src="icons/shadow-logo.png" alt="SHADOW AI" class="logo-img" /></div>
+              <div class="typing-bubble">
+                <span></span><span></span><span></span>
+                <small>SHADOW AI is thinking…</small>
+              </div>
+            </div>
+
+            <!-- Suggested Prompts -->
+            <div class="suggestions-bar" id="suggestionsBar"></div>
+
+            <!-- Voice Listening Banner -->
+            <div class="voice-banner hidden" id="voiceBanner">
+              <span class="voice-pulse-dot"></span>
+              <span id="voiceBannerText">Listening… speak in English or Hinglish</span>
+              <button type="button" class="ghost-btn" id="stopVoiceBtn">Stop</button>
+            </div>
+
+            <!-- Composer -->
+            <form class="chat-composer" id="chatForm">
+              <button type="button" class="mic-btn" id="voiceBtn" title="Voice input (English / Hinglish)" aria-label="Voice input">
+                🎤
+              </button>
+              <textarea
+                id="chatInput"
+                rows="1"
+                placeholder="Type or tap 🎤 to speak in English / Hinglish… (e.g., 'kal ka study plan bana do')"
+                autocomplete="off"
+              ></textarea>
+              <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">
+                <span>Send</span> ➤
+              </button>
+            </form>
+            <div class="composer-meta">
+              <span id="rateLimitInfo">Rate limit: 20/20 requests left this min</span>
+              <span>•</span>
+              <span>Data access uses only permitted modules • Actions require confirmation</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TO-DO VIEW ==================== -->
+      <section class="view" id="view-todo">
+        <div class="page-header">
+          <div>
+            <h2>To-Do List</h2>
+            <p class="page-sub">Manage daily tasks. SHADOW AI can prioritize these with your permission.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Analyze my pending tasks and recommend priorities">Ask SHADOW AI ◈</button>
+        </div>
+        <form class="inline-form card" id="todoForm">
+          <input type="text" id="todoTitle" placeholder="Add a new task…" required />
+          <select id="todoPriority">
+            <option value="high">High Priority</option>
+            <option value="medium" selected>Medium Priority</option>
+            <option value="low">Low Priority</option>
+          </select>
+          <input type="time" id="todoTime" title="Reminder time" />
+          <input type="text" id="todoDue" placeholder="Due note (e.g., Today)" />
+          <button type="submit" class="primary-btn">+ Add Task</button>
+        </form>
+        <div class="card" id="todoList"></div>
+      </section>
+
+      <!-- ==================== STUDY PLANNER VIEW ==================== -->
+      <section class="view" id="view-study">
+        <div class="page-header">
+          <div>
+            <h2>Study Planner</h2>
+            <p class="page-sub">Track subjects, chapters, exam dates, and daily study hours.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Kal ka study timetable bana do with breaks">Ask Study Coach ◈</button>
+        </div>
+        <div class="stats-grid" id="studyStats"></div>
+
+        <!-- Pomodoro Focus Timer -->
+        <div class="card pomo-card">
+          <div class="pomo-left">
+            <div class="pomo-title">⏱ Focus Timer (Pomodoro)</div>
+            <div class="row-sub" id="pomoModeLabel">25 min deep focus • auto-adds to today's study hours</div>
+          </div>
+          <div class="pomo-clock" id="pomoClock">25:00</div>
+          <div class="pomo-actions">
+            <button type="button" class="primary-btn" id="pomoStartBtn">Start</button>
+            <button type="button" class="ghost-btn" id="pomoModeBtn">Switch to 5m Break</button>
+            <button type="button" class="ghost-btn" id="pomoResetBtn">Reset</button>
+          </div>
+        </div>
+
+        <form class="card stack-form" id="studyForm">
+          <div class="form-row">
+            <input type="text" id="studySubject" placeholder="Subject name (e.g., Physics)" required />
+            <input type="time" id="studyTime" title="Daily study reminder time" />
+            <input type="date" id="studyExam" title="Exam date" />
+          </div>
+          <input type="text" id="studyChaptersInput" placeholder="Chapter names (comma-separated, e.g., Electrostatics, Gauss Law, Optics)" />
+          <div>
+            <button type="submit" class="primary-btn">+ Add Subject</button>
+            <span class="muted-sm" style="margin-left:8px;">You can also add/check chapters inside each subject card below.</span>
+          </div>
+        </form>
+        <div class="cards-grid" id="studyList"></div>
+      </section>
+
+      <!-- ==================== FITNESS VIEW ==================== -->
+      <section class="view" id="view-fitness">
+        <div class="page-header">
+          <div>
+            <h2>Gym &amp; Fitness</h2>
+            <p class="page-sub">Log workouts and track consistency. General wellness info only — not medical advice.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Suggest my workout schedule and fitness tips">Ask Fitness Coach ◈</button>
+        </div>
+        <div class="stats-grid" id="fitnessStats"></div>
+
+        <!-- Daily Water Intake Widget -->
+        <div class="card water-card">
+          <div>
+            <div class="pomo-title">💧 Daily Water Intake</div>
+            <div class="row-sub" id="waterLabel">0 / 8 glasses today</div>
+            <div class="water-glasses" id="waterGlasses"></div>
+          </div>
+          <div class="pomo-actions">
+            <button type="button" class="ghost-btn" id="waterMinusBtn">-1</button>
+            <button type="button" class="primary-btn" id="waterPlusBtn">+1 Glass</button>
+          </div>
+        </div>
+
+        <!-- Weekly Workout Split (Mon - Sun) -->
+        <div class="card">
+          <div class="section-head-row">
+            <div>
+              <h3>Weekly Workout Split (Mon – Sun)</h3>
+              <p class="row-sub">Tap any day to view, check off, or edit that day's exercises.</p>
+            </div>
+            <button type="button" class="primary-btn" id="completeDayWorkoutBtn">✓ Log Selected Day</button>
+          </div>
+          <div class="week-tabs" id="weekTabs"></div>
+          <div class="week-day-panel" id="weekDayPanel"></div>
+          <form class="inline-form" id="dayExerciseForm" style="margin-top:12px;">
+            <input type="text" id="exNameInput" placeholder="Exercise name (e.g., Bench Press)" required />
+            <input type="text" id="exSetsInput" placeholder="Sets × Reps (e.g., 4×10)" style="max-width:160px;" />
+            <button type="submit" class="primary-btn">+ Add Exercise</button>
+          </form>
+        </div>
+
+        <h3 style="margin: 18px 0 10px; font-size: 16px;">Add Extra Activity (Cricket, Running, Yoga, etc.)</h3>
+        <form class="inline-form card" id="workoutForm">
+          <input type="text" id="workoutName" placeholder="Workout (e.g., Push Day - Chest & Triceps)" required />
+          <input type="number" id="workoutMins" placeholder="Minutes" min="5" value="45" required />
+          <select id="workoutIntensity">
+            <option value="Moderate">Moderate</option>
+            <option value="High">High</option>
+            <option value="Light">Light</option>
+          </select>
+          <button type="submit" class="primary-btn">+ Log Workout</button>
+        </form>
+        <div class="card" id="workoutList"></div>
+      </section>
+
+      <!-- ==================== EXPENSE TRACKER VIEW ==================== -->
+      <section class="view" id="view-expenses">
+        <div class="page-header">
+          <div>
+            <h2>Expense Tracker</h2>
+            <p class="page-sub">Track monthly spending, budgets, and savings.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Mera monthly kharcha analyze karo aur savings calculate karo">Ask Finance AI ◈</button>
+        </div>
+        <div class="stats-grid" id="expenseStats"></div>
+        <form class="inline-form card" id="budgetConfigForm">
+          <span class="row-sub" style="font-weight:600;color:var(--purple-300);">Monthly Settings:</span>
+          <input type="number" id="incomeInput" placeholder="Income (₹)" min="0" style="max-width:160px;" />
+          <input type="number" id="budgetInput" placeholder="Budget Limit (₹)" min="0" style="max-width:160px;" />
+          <button type="submit" class="ghost-btn">Save Budget &amp; Income</button>
+        </form>
+        <form class="inline-form card" id="expenseForm">
+          <input type="text" id="expenseDesc" placeholder="Description (e.g., Lunch)" required />
+          <input type="number" id="expenseAmount" placeholder="Amount (₹)" min="1" required />
+          <select id="expenseCategory">
+            <option value="Food">Food</option>
+            <option value="Transport">Transport</option>
+            <option value="Study">Study</option>
+            <option value="Fitness">Fitness</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Subscriptions">Subscriptions</option>
+            <option value="Other">Other</option>
+          </select>
+          <button type="submit" class="primary-btn">+ Add Expense</button>
+        </form>
+        <div class="card" id="expenseBreakdown"></div>
+        <div class="card" id="expenseList"></div>
+      </section>
+
+      <!-- ==================== NOTES VIEW ==================== -->
+      <section class="view" id="view-notes">
+        <div class="page-header">
+          <div>
+            <h2>Notes</h2>
+            <p class="page-sub">Capture quick ideas, lecture notes, and reminders.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Summarize my saved notes">Summarize with AI ◈</button>
+        </div>
+        <form class="card stack-form" id="noteForm">
+          <div class="form-row">
+            <input type="text" id="noteTitle" placeholder="Note title…" required />
+            <input type="text" id="noteTag" placeholder="Tag (e.g., Exam, Idea)" />
+          </div>
+          <textarea id="noteContent" rows="3" placeholder="Write your note here…" required></textarea>
+          <div><button type="submit" class="primary-btn">+ Save Note</button></div>
+        </form>
+        <div class="cards-grid" id="notesList"></div>
+      </section>
+
+      <!-- ==================== HABIT TRACKER VIEW ==================== -->
+      <section class="view" id="view-habits">
+        <div class="page-header">
+          <div>
+            <h2>Habit Tracker</h2>
+            <p class="page-sub">Build daily streaks and stay consistent.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Check my habits and suggest improvements">Ask SHADOW AI ◈</button>
+        </div>
+        <form class="inline-form card" id="habitForm">
+          <input type="text" id="habitName" placeholder="New habit (e.g., Drink 3L water)" required />
+          <input type="time" id="habitTime" title="Daily reminder time" />
+          <input type="text" id="habitTarget" placeholder="Target (e.g., Daily)" />
+          <button type="submit" class="primary-btn">+ Add Habit</button>
+        </form>
+        <div class="cards-grid" id="habitsList"></div>
+      </section>
+
+      <!-- ==================== CALENDAR VIEW ==================== -->
+      <section class="view" id="view-calendar">
+        <div class="page-header">
+          <div>
+            <h2>Calendar &amp; Reminders</h2>
+            <p class="page-sub">Upcoming classes, workouts, deadlines, and AI-scheduled blocks.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="What is on my calendar and suggest a daily plan">Plan My Day ◈</button>
+        </div>
+        <form class="inline-form card" id="eventForm">
+          <input type="text" id="eventTitle" placeholder="Event or reminder…" required />
+          <input type="date" id="eventDate" required />
+          <input type="time" id="eventTime" value="09:00" />
+          <select id="eventType">
+            <option value="Study">Study</option>
+            <option value="Task">Task</option>
+            <option value="Workout">Workout</option>
+            <option value="Reminder">Reminder</option>
+          </select>
+          <button type="submit" class="primary-btn">+ Add Event</button>
+        </form>
+        <div class="card" id="calendarList"></div>
+      </section>
+
+      <!-- ==================== FOCUS SHIELD & TIME SCHEDULE VIEW ==================== -->
+      <section class="view" id="view-focus">
+        <div class="page-header">
+          <div>
+            <h2>Focus Shield &amp; Time Schedule</h2>
+            <p class="page-sub">Lock in during Study or Gym, track distraction apps to avoid, and get live timed reminders.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Show my time schedule for today">Ask SHADOW AI ◈</button>
+        </div>
+
+        <!-- Active Focus Shield Banner / Controls -->
+        <div class="card focus-hero-card">
+          <div class="focus-hero-top">
+            <div>
+              <div class="pomo-title">🛡 Restriction &amp; Focus Mode</div>
+              <div class="row-sub" id="focusStatusDesc">Idle — pick Study or Gym mode and lock out distractions.</div>
+            </div>
+            <div class="pomo-clock" id="focusTimerClock">00:00</div>
+          </div>
+
+          <div class="inline-form" style="margin-top:12px;">
+            <select id="focusModeSelect">
+              <option value="Study Mode">📚 Study Mode</option>
+              <option value="Gym Mode">⚡ Gym Mode</option>
+              <option value="Deep Work">🌙 Deep Work</option>
+            </select>
+            <select id="focusDurationSelect">
+              <option value="25">25 minutes</option>
+              <option value="45" selected>45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+            </select>
+            <label class="strict-toggle">
+              <input type="checkbox" id="focusStrictCheck" checked />
+              <span>Full-Screen Focus Lock</span>
+            </label>
+            <button type="button" class="primary-btn" id="startFocusShieldBtn">🛡 Start Focus Shield</button>
+            <button type="button" class="danger-btn hidden" id="stopFocusShieldBtn">Stop Focus</button>
+          </div>
+        </div>
+
+        <!-- Distraction Apps Blocklist -->
+        <div class="card">
+          <div class="section-head-row" style="margin-bottom:10px;">
+            <div>
+              <h3>Distraction Apps Blocklist</h3>
+              <p class="row-sub">Apps you commit to blocking during Study or Gym sessions.</p>
+            </div>
+          </div>
+          <form class="inline-form" id="blockAppForm">
+            <input type="text" id="blockAppInput" placeholder="Add app to block (e.g., Instagram, YouTube, BGMI)" required />
+            <button type="submit" class="primary-btn">+ Add to Blocklist</button>
+          </form>
+          <div class="quick-block-row">
+            <span class="muted-sm">Quick add:</span>
+            <button type="button" class="chip-btn" data-quick-block="Instagram">+ Instagram</button>
+            <button type="button" class="chip-btn" data-quick-block="YouTube">+ YouTube</button>
+            <button type="button" class="chip-btn" data-quick-block="Snapchat">+ Snapchat</button>
+            <button type="button" class="chip-btn" data-quick-block="Games">+ Games</button>
+          </div>
+          <div class="blocked-chips" id="blockedAppsList"></div>
+          <div class="disclaimer-note" style="margin-top:12px;">
+            📱 <strong>Device Note:</strong> In a browser/PWA, Focus Shield locks SHADOW into full-screen Focus Mode and reminds you what to stay off. Automatic blocking of <em>other</em> Android apps (like Instagram) activates in the native Android app using Digital Wellbeing / UsageStats permission.
+          </div>
+        </div>
+
+        <!-- Master Daily Time Schedule & Notifications -->
+        <div class="card">
+          <div class="section-head-row">
+            <div>
+              <h3>🔔 Today's Time Schedule &amp; Reminders</h3>
+              <p class="row-sub">All timed Tasks, Study sessions, Gym workouts, Habits &amp; Calendar events in one timeline.</p>
+            </div>
+            <div class="pomo-actions">
+              <button type="button" class="ghost-btn" id="testNotifyBtn">🔔 Test Alert</button>
+              <button type="button" class="primary-btn" id="enableNotifyBtn">Enable Notifications</button>
+            </div>
+          </div>
+          <div id="masterScheduleList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== MY PROGRESS VIEW ==================== -->
+      <section class="view" id="view-progress">
+        <div class="page-header">
+          <div>
+            <h2>My Progress</h2>
+            <p class="page-sub">Your unified SHADOW Personal Life OS snapshot.</p>
+          </div>
+          <button class="primary-btn ask-ai-shortcut" data-prompt="Generate my full daily report">Generate AI Daily Report ◈</button>
+        </div>
+        <div class="stats-grid" id="progressStats"></div>
+        <div class="cards-grid" id="progressDetails"></div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav">
+      <button type="button" class="mbn-item active" data-view="ai">
+        <span class="mbn-icon">◈</span>
+        <span>AI</span>
+      </button>
+      <button type="button" class="mbn-item" data-view="todo">
+        <span class="mbn-icon">☑</span>
+        <span>Tasks</span>
+      </button>
+      <button type="button" class="mbn-item" data-view="study">
+        <span class="mbn-icon">▤</span>
+        <span>Study</span>
+      </button>
+      <button type="button" class="mbn-item" data-view="fitness">
+        <span class="mbn-icon">⚡</span>
+        <span>Gym</span>
+      </button>
+      <button type="button" class="mbn-item" data-view="focus">
+        <span class="mbn-icon">🛡</span>
+        <span>Focus</span>
+      </button>
+      <button type="button" class="mbn-item" id="mobileMoreBtn">
+        <span class="mbn-icon">☰</span>
+        <span>More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== PERMISSIONS MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="permissionsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>🔒 SHADOW AI Data Permissions</h3>
+          <p>Choose exactly which modules SHADOW AI is allowed to read. It only accesses what is needed for your question.</p>
+        </div>
+        <button class="icon-btn" id="closePermissionsBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="permissionsList"></div>
+      <div class="modal-footer">
+        <span class="muted-sm">Changes save automatically on this device.</span>
+        <button class="primary-btn" id="donePermissionsBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button class="icon-btn" id="closeConfirmBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost-btn" id="cancelConfirmBtn">Cancel</button>
+        <button class="danger-btn" id="acceptConfirmBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIVE VOICE ASSISTANT OVERLAY ==================== -->
+  <div class="voice-assistant-overlay hidden" id="voiceAssistantOverlay">
+    <div class="va-card">
+      <div class="va-header">
+        <div class="va-badge">SHADOW VOICE TALK • LIVE AI</div>
+        <div class="va-settings">
+          <select id="vaLangSelect" class="va-select" title="Voice Language">
+            <option value="en-IN">EN / Hinglish</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="en-US">English (US)</option>
+          </select>
+          <select id="vaSpeedSelect" class="va-select" title="Reply Speed">
+            <option value="1.03">1.0× Speed</option>
+            <option value="1.2">1.2× Fast</option>
+            <option value="0.9">0.9× Calm</option>
+          </select>
+          <button class="icon-btn" id="closeVoiceAssistantBtn" aria-label="Close Voice Assistant">✕</button>
+        </div>
+      </div>
+
+      <div class="va-stage">
+        <button type="button" class="va-orb" id="vaOrbBtn" aria-label="Tap to speak or interrupt">
+          <span class="va-ring va-ring-1"></span>
+          <span class="va-ring va-ring-2"></span>
+          <div class="va-orb-core">
+            <img src="icons/shadow-logo.png" alt="SHADOW AI" class="logo-img" />
+          </div>
+        </button>
+
+        <div class="va-wave-wrap" id="vaWave">
+          <canvas id="vaWaveCanvas" width="380" height="72"></canvas>
+        </div>
+
+        <div class="va-state-label" id="vaStateLabel">Tap the orb to start talking</div>
+      </div>
+
+      <div class="va-transcript-box">
+        <div class="va-you-line" id="vaUserLine"></div>
+        <div class="va-ai-line" id="vaAiLine">Ask me about your tasks, study timetable, gym split, expenses, or just say hi!</div>
+      </div>
+
+      <div class="va-quick-chips" id="vaQuickChips">
+        <button type="button" class="va-chip" data-va-prompt="Generate my daily report">📊 Daily Report</button>
+        <button type="button" class="va-chip" data-va-prompt="Aaj ka workout kya hai?">⚡ Today's Workout</button>
+        <button type="button" class="va-chip" data-va-prompt="Kal ka study plan bana do">📚 Study Plan</button>
+        <button type="button" class="va-chip" data-va-prompt="Motivate me">🔥 Motivate Me</button>
+      </div>
+
+      <form class="va-text-form" id="vaTextForm">
+        <input type="text" id="vaTextInput" placeholder="Or type here &amp; AI will reply in voice…" autocomplete="off" />
+        <button type="submit" class="primary-sm-btn">Send</button>
+      </form>
+
+      <div class="va-controls">
+        <button type="button" class="ghost-btn" id="vaPauseBtn">⏸ Pause</button>
+        <button type="button" class="primary-btn" id="vaTalkBtn">🎙 Speak Now</button>
+        <button type="button" class="danger-btn" id="vaEndBtn">End</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN FOCUS LOCK OVERLAY ==================== -->
+  <div class="focus-lock-overlay hidden" id="focusLockOverlay">
+    <div class="focus-lock-card">
+      <div class="auth-logo" style="width:72px;height:72px;margin-bottom:10px;">
+        <img src="icons/shadow-logo.png" alt="SHADOW" class="logo-img" />
+      </div>
+      <div class="va-badge" id="focusLockBadge">📚 STUDY MODE ACTIVE</div>
+      <div class="focus-lock-timer" id="focusLockTimer">45:00</div>
+      <p class="row-sub" style="max-width:340px;margin:0 auto;">Stay locked in. Stay off your blocked distraction apps until the timer hits zero.</p>
+      <div class="blocked-chips" id="focusLockBlockedList" style="justify-content:center;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+        <button type="button" class="ghost-btn" id="minimizeFocusBtn">Minimize (Keep Timer Running)</button>
+        <button type="button" class="danger-btn" id="endFocusLockBtn">End Focus Early</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Schedule Notification Banner -->
+  <div class="schedule-alert hidden" id="scheduleAlertBanner">
+    <span class="schedule-alert-icon">🔔</span>
+    <div class="schedule-alert-body">
+      <strong id="scheduleAlertTitle">Scheduled Reminder</strong>
+      <div id="scheduleAlertDesc">Time for your scheduled activity!</div>
+    </div>
+    <button type="button" class="ghost-btn" id="dismissAlertBtn">OK</button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
